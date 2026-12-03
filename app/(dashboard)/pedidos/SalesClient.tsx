@@ -11,6 +11,7 @@ import { SearchField } from '@/components/ui/SearchField'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Pagination } from '@/components/ui/Pagination'
 import { useCanWrite } from '@/lib/perfil-context'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,40 +23,6 @@ type FormState = {
   notes: string
   discount: string
   price_tier: 'precio1' | 'precio2'
-}
-
-// ── ActionBtn ────────────────────────────────────────────────────────────────
-// Botón de icono: el color de acento se resuelve en CSS (.action-btn), sin
-// estado de React por fila.
-
-type ActionVariant = 'success' | 'danger' | 'primary' | 'warning' | 'neutral'
-
-const ACTION_COLORS: Record<ActionVariant, { color: string; fg?: string }> = {
-  success: { color: '#16a34a' },
-  danger:  { color: '#dc2626' },
-  primary: { color: 'var(--primary)' },
-  warning: { color: '#d97706' },
-  neutral: { color: '#e5e7eb', fg: '#374151' },
-}
-
-function ActionBtn({
-  icon: Icon, label, onClick, variant = 'neutral', disabled = false,
-}: {
-  icon: React.ElementType; label: string; onClick: () => void
-  variant?: ActionVariant; disabled?: boolean
-}) {
-  const v = ACTION_COLORS[variant]
-  return (
-    <button
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      disabled={disabled}
-      className="action-btn"
-      style={{ '--action-color': v.color, '--action-fg': v.fg ?? '#fff' } as React.CSSProperties}>
-      <Icon size={14} />
-    </button>
-  )
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -542,7 +509,7 @@ export function SalesClient({
                             icon={MessageCircle}
                             label="Enviar por WhatsApp"
                             variant="success"
-                            onClick={() => sendOrderWhatsApp(order)}
+                            onClick={() => void sendOrderWhatsApp(order)}
                           />
                         )}
                         {/* Solo para pendientes */}

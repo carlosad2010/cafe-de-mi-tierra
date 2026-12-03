@@ -99,7 +99,7 @@ function CuentaCobroDocument({ cc }: { cc: CuentaCobro }) {
         </View>
 
         <Text style={styles.pago}>
-          Si el pago es por transferencia, consignar en la Cuenta de {CUENTA_PAGO.tipo} No.{' '}
+          Si el pago es por transferencia, trasnferir a la Llave de Brece:
           {CUENTA_PAGO.numero} de {CUENTA_PAGO.banco}, de la cual soy titular.
         </Text>
 

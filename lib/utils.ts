@@ -100,12 +100,51 @@ export function getWhatsAppLink(phone: string, message: string): string {
  * PDF y del mensaje de WhatsApp; cámbiala aquí si el negocio cambia de banco.
  */
 export const CUENTA_PAGO = {
-  banco: 'Bancolombia',
-  tipo: 'Ahorros',
-  numero: '33487159404',
+  banco: 'Nu Bank',
+  tipo: 'Ahorros-Llave Breve',
+  numero: '@WHV474',
 }
 
-export function sendOrderWhatsApp(order: Order): void {
+/** QR de pago servido desde /public (excluido del proxy de auth, es público). */
+export const QR_PAGO_PATH = '/qr-pago.png'
+
+/**
+ * Copia la imagen del QR de pago al portapapeles. WhatsApp (wa.me) solo
+ * acepta texto en el enlace, así que la imagen se pega a mano en el chat.
+ * Devuelve false si el navegador no permite copiar imágenes.
+ */
+async function copyQrPagoToClipboard(): Promise<boolean> {
+  try {
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return false
+    // Se pasa la promesa (no el blob ya resuelto) para que Safari acepte la escritura.
+    const blob = fetch(QR_PAGO_PATH).then(r => {
+      if (!r.ok) throw new Error(`QR no disponible (${r.status})`)
+      return r.blob()
+    })
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Aviso flotante breve, sin depender del estado de React del módulo que lo llama. */
+function showNotice(text: string, ms = 7000): void {
+  const el = document.createElement('div')
+  el.setAttribute('role', 'status')
+  el.textContent = text
+  Object.assign(el.style, {
+    position: 'fixed', bottom: '1.25rem', left: '50%', transform: 'translateX(-50%)',
+    zIndex: '9999', maxWidth: '90vw', padding: '0.75rem 1rem', borderRadius: '0.75rem',
+    background: '#14532d', color: '#fff', fontSize: '0.875rem', fontWeight: '500',
+    boxShadow: '0 8px 24px rgba(0,0,0,0.18)', transition: 'opacity 0.3s ease',
+  } satisfies Partial<CSSStyleDeclaration>)
+  document.body.appendChild(el)
+  setTimeout(() => { el.style.opacity = '0' }, ms)
+  setTimeout(() => el.remove(), ms + 400)
+}
+
+export async function sendOrderWhatsApp(order: Order): Promise<void> {
   const customer = order.customer
   if (!customer?.phone) {
     alert('Este cliente no tiene teléfono registrado')
@@ -117,6 +156,7 @@ export function sendOrderWhatsApp(order: Order): void {
   const discountBlock = order.discount > 0
     ? `Subtotal: ${formatCOP(order.subtotal)}\nDescuento: -${formatCOP(order.discount)}\n`
     : ''
+  const qrUrl = `${window.location.origin}${QR_PAGO_PATH}`
   const message =
     `🌿 *Café de mi Tierra*\n` +
     `*Pedido #${order.order_number}*\n` +
@@ -127,9 +167,17 @@ export function sendOrderWhatsApp(order: Order): void {
     `Pago: ${PAYMENT_METHODS[order.payment_method] ?? order.payment_method}\n\n` +
     `💳 *Pagos por transferencia:*\n` +
     `${CUENTA_PAGO.banco} ${CUENTA_PAGO.tipo}\n` +
-    `No. ${CUENTA_PAGO.numero}\n\n` +
+    `No. ${CUENTA_PAGO.numero}\n` +
+    `📲 QR de pago: ${qrUrl}\n\n` +
     `¡Gracias por tu compra! ☕`
+
+  // Primero se copia el QR (requiere que esta pestaña tenga el foco) y
+  // después se abre WhatsApp; la activación del clic sigue vigente.
+  const qrCopied = await copyQrPagoToClipboard()
   window.open(getWhatsAppLink(customer.phone, message), '_blank', 'noopener,noreferrer')
+  showNotice(qrCopied
+    ? '📋 QR de pago copiado: pégalo en el chat de WhatsApp con Ctrl+V (o "Pegar" en el celular).'
+    : 'No se pudo copiar el QR; el mensaje incluye el enlace al QR de pago.')
 }
 
 export const PAYMENT_METHODS: Record<string, string> = {

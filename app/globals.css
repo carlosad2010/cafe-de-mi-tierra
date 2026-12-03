@@ -352,7 +352,7 @@ select.input-field { appearance: auto; }
   border: none;
   border-radius: 0.5rem;
   background: transparent;
-  color: var(--muted-subtle);
+  color: var(--action-rest, var(--muted-subtle));
   transition:
     background 0.13s ease,
     color      0.13s ease,

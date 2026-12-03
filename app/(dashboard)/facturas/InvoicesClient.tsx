@@ -9,6 +9,7 @@ import { FileText, Send, MessageCircle, Eye, Download, RotateCcw, AlertTriangle,
 import { useEscKey } from '@/lib/hooks/useEscKey'
 import { useCanWrite } from '@/lib/perfil-context'
 import { Pagination } from '@/components/ui/Pagination'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 export function InvoicesClient({
   orders: initialOrders, page, pageSize, total, query, metodo, metodos, fromDate, toDate,
@@ -23,15 +24,15 @@ export function InvoicesClient({
   fromDate?: string
   toDate?: string
 }) {
-  const canWrite                        = useCanWrite()
-  const router                          = useRouter()
-  const pathname                        = usePathname()
-  const [navigating, startNavigation]   = useTransition()
+  const canWrite = useCanWrite()
+  const router = useRouter()
+  const pathname = usePathname()
+  const [navigating, startNavigation] = useTransition()
 
   // El servidor entrega la pagina ya filtrada; el estado local solo absorbe
   // la reversion de una factura.
-  const [orders, setOrders]             = useState(initialOrders)
-  const [seed, setSeed]                 = useState(initialOrders)
+  const [orders, setOrders] = useState(initialOrders)
+  const [seed, setSeed] = useState(initialOrders)
   if (seed !== initialOrders) {
     setSeed(initialOrders)
     setOrders(initialOrders)
@@ -39,24 +40,24 @@ export function InvoicesClient({
   // Sin uso mientras el botón de "Enviar por correo" esté pausado (ver
   // sendEmail más abajo) — se deja listo para cuando se reactive.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [sending, setSending]           = useState<string | null>(null)
-  const [preview, setPreview]           = useState<Order | null>(null)
+  const [sending, setSending] = useState<string | null>(null)
+  const [preview, setPreview] = useState<Order | null>(null)
   const [confirmOrder, setConfirmOrder] = useState<Order | null>(null)
-  const [reversando, setReversando]     = useState(false)
-  const [successMsg, setSuccessMsg]     = useState('')
+  const [reversando, setReversando] = useState(false)
+  const [successMsg, setSuccessMsg] = useState('')
 
   // ── Cuenta de cobro ─────────────────────────────────────────
-  const [config, setConfig]               = useState<Configuracion | null>(null)
-  const [ccOrder, setCcOrder]             = useState<Order | null>(null)
-  const [emitiendoCC, setEmitiendoCC]     = useState(false)
-  const [ccError, setCcError]             = useState('')
+  const [config, setConfig] = useState<Configuracion | null>(null)
+  const [ccOrder, setCcOrder] = useState<Order | null>(null)
+  const [emitiendoCC, setEmitiendoCC] = useState(false)
+  const [ccError, setCcError] = useState('')
 
   useEffect(() => {
     createClient().from('configuracion').select('*').maybeSingle()
       .then(({ data }) => setConfig(data))
   }, [])
   // Texto del buscador: local para no perder el foco entre navegaciones
-  const [search, setSearch]             = useState(query)
+  const [search, setSearch] = useState(query)
 
   // Date filters
   const [localFromDate, setLocalFromDate] = useState(fromDate || '')
@@ -64,17 +65,17 @@ export function InvoicesClient({
 
   /** Reescribe la URL con los filtros activos; el servidor devuelve la pagina. */
   function navigate(next: { q?: string; metodo?: string; page?: number; fromDate?: string; toDate?: string }) {
-    const params   = new URLSearchParams()
-    const nextQ    = (next.q ?? query).trim()
-    const nextMet  = next.metodo ?? metodo
+    const params = new URLSearchParams()
+    const nextQ = (next.q ?? query).trim()
+    const nextMet = next.metodo ?? metodo
     const nextPage = next.page ?? 1
     const nextFrom = next.fromDate ?? localFromDate
-    const nextTo   = next.toDate ?? localToDate
-    if (nextQ)        params.set('q', nextQ)
-    if (nextMet)      params.set('metodo', nextMet)
+    const nextTo = next.toDate ?? localToDate
+    if (nextQ) params.set('q', nextQ)
+    if (nextMet) params.set('metodo', nextMet)
     if (nextPage > 1) params.set('page', String(nextPage))
-    if (nextFrom)     params.set('fromDate', nextFrom)
-    if (nextTo)       params.set('toDate', nextTo)
+    if (nextFrom) params.set('fromDate', nextFrom)
+    if (nextTo) params.set('toDate', nextTo)
     const qs = params.toString()
     startNavigation(() => router.push(qs ? `${pathname}?${qs}` : pathname))
   }
@@ -209,7 +210,7 @@ export function InvoicesClient({
 
     const { data, error } = await supabase.rpc('reversar_factura', {
       p_order_id: confirmOrder.id,
-      p_user_id:  user?.id ?? null,
+      p_user_id: user?.id ?? null,
     })
 
     if (error || data?.error) {
@@ -289,14 +290,14 @@ export function InvoicesClient({
                     />
                     {search
                       ? <button onClick={() => { setSearch(''); navigate({ q: '', page: 1 }) }} className="absolute right-1.5 top-1/2 -translate-y-1/2">
-                          <X size={11} style={{ color: 'var(--muted-foreground)' }} />
-                        </button>
+                        <X size={11} style={{ color: 'var(--muted-foreground)' }} />
+                      </button>
                       : <span className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <svg width="10" height="10" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="6" r="5" stroke="#9ca3af" strokeWidth="1.5"/><path d="M10 10l4 4" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round"/></svg>
-                        </span>
+                        <svg width="10" height="10" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="6" r="5" stroke="#9ca3af" strokeWidth="1.5" /><path d="M10 10l4 4" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                      </span>
                     }
-        
-          </div>
+
+                  </div>
                 </th>
 
                 {/* Fecha */}
@@ -403,15 +404,11 @@ export function InvoicesClient({
                         : <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>—</span>}
                     </td>
                     <td>
-                      <div className="flex gap-1 flex-wrap">
-                        <button onClick={() => setPreview(order)} title="Ver factura"
-                          className="btn-icon">
-                          <Eye size={14} style={{ color: 'var(--muted-foreground)' }} />
-                        </button>
-                        <button onClick={() => printPDF(order)} title="Imprimir / PDF"
-                          className="btn-icon">
-                          <Download size={14} style={{ color: 'var(--muted-foreground)' }} />
-                        </button>
+                      <div className="flex gap-0.5 items-center flex-wrap">
+                        <ActionBtn icon={Eye} label="Ver factura" variant="neutral"
+                          onClick={() => setPreview(order)} />
+                        <ActionBtn icon={Download} label="Imprimir / PDF" variant="neutral"
+                          onClick={() => printPDF(order)} />
                         {/* Envío por correo en pausa: el remitente de Resend
                             todavía no tiene dominio propio verificado y no
                             entrega a clientes reales (ver /api/send-invoice).
@@ -419,37 +416,30 @@ export function InvoicesClient({
                             para que quede claro que es algo pendiente de
                             activar y no un botón que desapareció solo. */}
                         {customer?.email && canWrite && (
-                          <button disabled title="Envío por correo en pausa: falta verificar un dominio propio en Resend"
-                            className="p-1.5 rounded-lg opacity-30 cursor-not-allowed">
-                            <Send size={14} style={{ color: '#2563eb' }} />
-                          </button>
+                          <ActionBtn icon={Send} disabled
+                            label="Envío por correo en pausa: falta verificar un dominio propio en Resend" />
                         )}
                         {customer?.phone && (
-                          <button onClick={() => sendOrderWhatsApp(order)} title="Enviar por WhatsApp"
-                            className="p-1.5 rounded-lg hover:bg-green-50">
-                            <MessageCircle size={14} style={{ color: '#16a34a' }} />
-                          </button>
+                          <ActionBtn icon={MessageCircle} label="Enviar por WhatsApp" variant="success"
+                            onClick={() => void sendOrderWhatsApp(order)} />
                         )}
                         {/* Cuenta de cobro: solo clientes institucionales (NIT).
                             Emite (consume número) → del lado de escritura.
                             No requiere correo: se descarga, no se envía. */}
                         {customer?.document_type === 'NIT' && canWrite && (
-                          <button onClick={() => { setCcError(''); setCcOrder(order) }}
-                            title={order.cuenta_cobro
+                          <ActionBtn icon={Receipt}
+                            label={order.cuenta_cobro
                               ? `Descargar cuenta de cobro N.° ${order.cuenta_cobro.numero}`
                               : 'Generar cuenta de cobro'}
-                            className="p-1.5 rounded-lg hover:bg-amber-50">
-                            <Receipt size={14} style={{ color: order.cuenta_cobro ? '#16a34a' : '#B45309' }} />
-                          </button>
+                            variant={order.cuenta_cobro ? 'success' : 'warning'}
+                            // Verde en reposo = ya emitida; así se distingue sin pasar el mouse.
+                            iconColor={order.cuenta_cobro ? '#16a34a' : undefined}
+                            onClick={() => { setCcError(''); setCcOrder(order) }} />
                         )}
                         {/* Reversar */}
                         {canWrite && (
-                          <button
-                            onClick={() => setConfirmOrder(order)}
-                            title="Reversar factura"
-                            className="p-1.5 rounded-lg hover:bg-orange-50 transition-colors">
-                            <RotateCcw size={14} style={{ color: '#D97706' }} />
-                          </button>
+                          <ActionBtn icon={RotateCcw} label="Reversar factura" variant="warning"
+                            onClick={() => setConfirmOrder(order)} />
                         )}
                       </div>
                     </td>
@@ -717,13 +707,13 @@ function CuentaCobroPreview({ numero, fecha, ciudad, clienteNombre, clienteNit, 
       </table>
 
       <p className="text-xs text-center rounded-xl p-3 mb-6" style={{ background: '#fdf8f3', border: '1px solid #e8ccab', color: '#6b4423' }}>
-        Si el pago es por transferencia, consignar en la Cuenta de {CUENTA_PAGO.tipo} No. {CUENTA_PAGO.numero} de {CUENTA_PAGO.banco}, de la cual soy titular.
+        Si el pago es por transferencia, transferir a la llave de Breve: {CUENTA_PAGO.numero} de {CUENTA_PAGO.banco}, de la cual soy titular.
       </p>
 
       <div>
         {repFirmaUrl
           ? /* eslint-disable-next-line @next/next/no-img-element -- firma subida por el usuario */
-            <img src={repFirmaUrl} alt="Firma" style={{ height: 50, marginBottom: 4 }} />
+          <img src={repFirmaUrl} alt="Firma" style={{ height: 50, marginBottom: 4 }} />
           : <div style={{ borderTop: '1px solid #999', width: 180, marginBottom: 4 }} />}
         <p className="font-bold text-sm" style={{ color: '#2c1810' }}>{repNombre}</p>
         <p className="text-xs" style={{ color: '#6b4423' }}>C.C. {repDocumento}</p>
