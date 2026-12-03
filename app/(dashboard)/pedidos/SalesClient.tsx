@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Order, Product, Customer, MetodoPago } from '@/lib/types'
-import { formatCOP, formatDateTime, ORDER_STATUS, PAYMENT_METHODS } from '@/lib/utils'
-import { Plus, ShoppingCart, Pencil, Trash2, Check, X, Eye } from 'lucide-react'
+import { Order, OrderItem, Product, Customer, MetodoPago } from '@/lib/types'
+import { formatCOP, formatDateTime, ORDER_STATUS, PAYMENT_METHODS, sendOrderWhatsApp } from '@/lib/utils'
+import { Plus, ShoppingCart, Pencil, Trash2, Check, X, Eye, MessageCircle } from 'lucide-react'
 import { useEscKey } from '@/lib/hooks/useEscKey'
 import { SearchField } from '@/components/ui/SearchField'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -64,7 +64,7 @@ function emptyForm(defaultMetodo: string): FormState {
   return { customer_id: '', payment_method: defaultMetodo, notes: '', discount: '0', price_tier: 'precio1' }
 }
 
-function detectPriceTier(items: any[], products: Product[]): 'precio1' | 'precio2' {
+function detectPriceTier(items: OrderItem[], products: Product[]): 'precio1' | 'precio2' {
   for (const item of items) {
     const p = products.find(pr => pr.id === item.product_id)
     if (!p) continue
@@ -184,19 +184,19 @@ export function SalesClient({
   // ── Open edit ────────────────────────────────────────────────────────────────
 
   function openEdit(order: Order) {
-    const existingItems: any[] = (order as any).items ?? []
+    const existingItems = order.items ?? []
     const tier = detectPriceTier(existingItems, products)
     const cart: CartItem[] = existingItems
-      .map((item: any) => {
+      .map(item => {
         const product = products.find(p => p.id === item.product_id)
         return product ? { product, quantity: item.quantity } : null
       })
-      .filter((x: any): x is CartItem => x !== null)
+      .filter((x): x is CartItem => x !== null)
 
     setEditOrder(order)
     setEditCart(cart)
     setEditForm({
-      customer_id:    (order as any).customer_id ?? '',
+      customer_id:    order.customer_id ?? '',
       payment_method: order.payment_method,
       notes:          order.notes ?? '',
       discount:       String(order.discount ?? 0),
@@ -517,8 +517,8 @@ export function SalesClient({
                 return (
                   <tr key={order.id}>
                     <td className="font-mono font-medium" style={{ color: 'var(--primary)' }}>#{order.order_number}</td>
-                    <td style={{ color: 'var(--foreground)' }}>{(order as any).customer?.full_name ?? 'Sin cliente'}</td>
-                    <td className="hidden sm:table-cell" style={{ color: 'var(--muted-foreground)' }}>{(order as any).seller?.full_name ?? '—'}</td>
+                    <td style={{ color: 'var(--foreground)' }}>{order.customer?.full_name ?? 'Sin cliente'}</td>
+                    <td className="hidden sm:table-cell" style={{ color: 'var(--muted-foreground)' }}>{order.seller?.full_name ?? '—'}</td>
                     <td className="hidden sm:table-cell" style={{ color: 'var(--muted-foreground)' }}>
                       {PAYMENT_METHODS[order.payment_method] ?? order.payment_method}
                     </td>
@@ -536,6 +536,15 @@ export function SalesClient({
                           variant="neutral"
                           onClick={() => setViewOrder(order)}
                         />
+                        {/* Enviar por WhatsApp */}
+                        {order.status !== 'cancelado' && order.customer?.phone && (
+                          <ActionBtn
+                            icon={MessageCircle}
+                            label="Enviar por WhatsApp"
+                            variant="success"
+                            onClick={() => sendOrderWhatsApp(order)}
+                          />
+                        )}
                         {/* Solo para pendientes */}
                         {isPending && canWrite && (
                           <>
@@ -603,11 +612,11 @@ export function SalesClient({
               </span>
             </div>
             <div className="p-6 space-y-4">
-              {(viewOrder as any).customer && (
+              {viewOrder.customer && (
                 <div className="rounded-xl p-3 text-sm" style={{ background: 'var(--secondary)' }}>
-                  <p className="font-medium" style={{ color: 'var(--foreground)' }}>{(viewOrder as any).customer.full_name}</p>
-                  {(viewOrder as any).customer.email && <p style={{ color: 'var(--muted-foreground)' }}>{(viewOrder as any).customer.email}</p>}
-                  {(viewOrder as any).customer.phone && <p style={{ color: 'var(--muted-foreground)' }}>{(viewOrder as any).customer.phone}</p>}
+                  <p className="font-medium" style={{ color: 'var(--foreground)' }}>{viewOrder.customer.full_name}</p>
+                  {viewOrder.customer.email && <p style={{ color: 'var(--muted-foreground)' }}>{viewOrder.customer.email}</p>}
+                  {viewOrder.customer.phone && <p style={{ color: 'var(--muted-foreground)' }}>{viewOrder.customer.phone}</p>}
                 </div>
               )}
               <table className="w-full text-sm">
@@ -620,7 +629,7 @@ export function SalesClient({
                   </tr>
                 </thead>
                 <tbody>
-                  {((viewOrder as any).items ?? []).map((item: any) => (
+                  {(viewOrder.items ?? []).map(item => (
                     <tr key={item.id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td className="py-2" style={{ color: 'var(--foreground)' }}>{item.product_presentation} {item.product_type}</td>
                       <td className="py-2 text-right" style={{ color: 'var(--muted-foreground)' }}>{formatCOP(item.unit_price)}</td>

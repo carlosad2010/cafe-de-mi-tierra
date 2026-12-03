@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Order, Configuracion } from '@/lib/types'
-import { formatCOP, formatDate, formatDateLarga, formatDateTime, getWhatsAppLink, montoEnLetras, PAYMENT_METHODS, CUENTA_PAGO, escapeHtml } from '@/lib/utils'
+import { formatCOP, formatDate, formatDateLarga, formatDateTime, montoEnLetras, PAYMENT_METHODS, CUENTA_PAGO, escapeHtml, sendOrderWhatsApp } from '@/lib/utils'
 import { FileText, Send, MessageCircle, Eye, Download, RotateCcw, AlertTriangle, Package, Wallet, CheckCircle, ChevronDown, X, Receipt } from 'lucide-react'
 import { useEscKey } from '@/lib/hooks/useEscKey'
 import { useCanWrite } from '@/lib/perfil-context'
@@ -98,7 +98,7 @@ export function InvoicesClient({
   // lista para reactivar sin tener que reescribirla.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async function sendEmail(order: Order) {
-    const customer = (order as any).customer
+    const customer = order.customer
     if (!customer?.email) { alert('Este cliente no tiene correo registrado'); return }
     setSending(order.id)
     try {
@@ -148,25 +148,14 @@ export function InvoicesClient({
     setEmitiendoCC(false)
   }
 
-  // ── WhatsApp ─────────────────────────────────────────────────
-  function sendWhatsApp(order: Order) {
-    const customer = (order as any).customer
-    if (!customer?.phone) { alert('Este cliente no tiene teléfono registrado'); return }
-    const items = ((order as any).items ?? [])
-      .map((i: any) => `  • ${i.product_presentation} ${i.product_type} x${i.quantity} = ${formatCOP(i.subtotal)}`)
-      .join('\n')
-    const message = `🌿 *Café de mi Tierra*\n*Pedido #${order.order_number}*\nFecha: ${formatDate(order.created_at)}\n\n*Productos:*\n${items}\n\n${order.discount > 0 ? `Subtotal: ${formatCOP(order.subtotal)}\nDescuento: -${formatCOP(order.discount)}\n` : ''}*Total: ${formatCOP(order.total)}*\nPago: ${PAYMENT_METHODS[order.payment_method] ?? order.payment_method}\n\n💳 *Pagos por transferencia:*\n${CUENTA_PAGO.banco} ${CUENTA_PAGO.tipo}\nNo. ${CUENTA_PAGO.numero}\n\n¡Gracias por tu compra! ☕`
-    window.open(getWhatsAppLink(customer.phone, message), '_blank')
-  }
-
   // ── PDF ──────────────────────────────────────────────────────
   function printPDF(order: Order) {
-    const customer = (order as any).customer
-    const items: any[] = (order as any).items ?? []
+    const customer = order.customer
+    const items = order.items ?? []
     // Nombres de cliente y de producto son texto libre creado por el propio
     // equipo de ventas: se escapan antes de interpolarlos porque esta
     // ventana se abre en el mismo origen que el resto de la app.
-    const itemsHTML = items.map((item: any) => `
+    const itemsHTML = items.map(item => `
       <tr>
         <td style="padding:10px 8px;border-bottom:1px solid #f5e8d8;color:#2c1810;">${escapeHtml(item.product_name)}</td>
         <td style="padding:10px 8px;border-bottom:1px solid #f5e8d8;text-align:right;color:#6b4423;">${formatCOP(item.unit_price)}</td>
@@ -395,7 +384,7 @@ export function InvoicesClient({
             </thead>
             <tbody>
               {orders.map(order => {
-                const customer = (order as any).customer
+                const customer = order.customer
                 return (
                   <tr key={order.id}>
                     <td className="font-mono font-medium" style={{ color: 'var(--primary)' }}>#{order.order_number}</td>
@@ -436,7 +425,7 @@ export function InvoicesClient({
                           </button>
                         )}
                         {customer?.phone && (
-                          <button onClick={() => sendWhatsApp(order)} title="Enviar por WhatsApp"
+                          <button onClick={() => sendOrderWhatsApp(order)} title="Enviar por WhatsApp"
                             className="p-1.5 rounded-lg hover:bg-green-50">
                             <MessageCircle size={14} style={{ color: '#16a34a' }} />
                           </button>
@@ -524,7 +513,7 @@ export function InvoicesClient({
                   Reversar factura #{confirmOrder.order_number}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                  {(confirmOrder as any).customer?.full_name ?? 'Sin cliente'} · {formatCOP(confirmOrder.total)}
+                  {confirmOrder.customer?.full_name ?? 'Sin cliente'} · {formatCOP(confirmOrder.total)}
                 </p>
               </div>
             </div>
@@ -555,7 +544,7 @@ export function InvoicesClient({
                   <div>
                     <p className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>Inventario restaurado</p>
                     <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                      {((confirmOrder as any).items ?? []).length} producto(s) regresan al stock con movimiento de entrada.
+                      {(confirmOrder.items ?? []).length} producto(s) regresan al stock con movimiento de entrada.
                     </p>
                   </div>
                 </div>
@@ -600,8 +589,8 @@ export function InvoicesClient({
       {/* ── Modal: cuenta de cobro ─────────────────────────────── */}
       {ccOrder && (() => {
         const yaEmitida = ccOrder.cuenta_cobro
-        const customer = (ccOrder as any).customer
-        const items: any[] = (ccOrder as any).items ?? []
+        const customer = ccOrder.customer
+        const items = ccOrder.items ?? []
         const configListo = !!(config?.ciudad && config?.representante_legal_nombre && config?.representante_legal_documento)
         const puedeConfirmar = yaEmitida || configListo
 
@@ -745,8 +734,8 @@ function CuentaCobroPreview({ numero, fecha, ciudad, clienteNombre, clienteNit, 
 
 // ── Invoice preview ────────────────────────────────────────────
 function InvoicePreview({ order }: { order: Order }) {
-  const customer = (order as any).customer
-  const items = (order as any).items ?? []
+  const customer = order.customer
+  const items = order.items ?? []
 
   return (
     <div className="p-8">
@@ -790,7 +779,7 @@ function InvoicePreview({ order }: { order: Order }) {
           </tr>
         </thead>
         <tbody>
-          {items.map((item: any) => (
+          {items.map(item => (
             <tr key={item.id} style={{ borderBottom: '1px solid #f5e8d8' }}>
               <td className="py-2.5" style={{ color: '#2c1810' }}>{item.product_name}</td>
               <td className="py-2.5 text-right" style={{ color: '#6b4423' }}>{formatCOP(item.unit_price)}</td>

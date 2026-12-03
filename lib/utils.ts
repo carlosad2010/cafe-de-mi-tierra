@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { NumerosALetras } from 'numero-a-letras'
+import type { Order } from './types'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -102,6 +103,33 @@ export const CUENTA_PAGO = {
   banco: 'Bancolombia',
   tipo: 'Ahorros',
   numero: '33487159404',
+}
+
+export function sendOrderWhatsApp(order: Order): void {
+  const customer = order.customer
+  if (!customer?.phone) {
+    alert('Este cliente no tiene teléfono registrado')
+    return
+  }
+  const items = (order.items ?? [])
+    .map(i => `  • ${i.product_presentation} ${i.product_type} x${i.quantity} = ${formatCOP(i.subtotal)}`)
+    .join('\n')
+  const discountBlock = order.discount > 0
+    ? `Subtotal: ${formatCOP(order.subtotal)}\nDescuento: -${formatCOP(order.discount)}\n`
+    : ''
+  const message =
+    `🌿 *Café de mi Tierra*\n` +
+    `*Pedido #${order.order_number}*\n` +
+    `Fecha: ${formatDate(order.created_at)}\n\n` +
+    `*Productos:*\n${items}\n\n` +
+    `${discountBlock}` +
+    `*Total: ${formatCOP(order.total)}*\n` +
+    `Pago: ${PAYMENT_METHODS[order.payment_method] ?? order.payment_method}\n\n` +
+    `💳 *Pagos por transferencia:*\n` +
+    `${CUENTA_PAGO.banco} ${CUENTA_PAGO.tipo}\n` +
+    `No. ${CUENTA_PAGO.numero}\n\n` +
+    `¡Gracias por tu compra! ☕`
+  window.open(getWhatsAppLink(customer.phone, message), '_blank', 'noopener,noreferrer')
 }
 
 export const PAYMENT_METHODS: Record<string, string> = {
