@@ -101,7 +101,7 @@ export function getWhatsAppLink(phone: string, message: string): string {
  */
 export const CUENTA_PAGO = {
   banco: 'Nu Bank',
-  tipo: 'Ahorros-Llave Breve',
+  tipo: 'Ahorros - Llave Bre-B',
   numero: '@WHV474',
 }
 

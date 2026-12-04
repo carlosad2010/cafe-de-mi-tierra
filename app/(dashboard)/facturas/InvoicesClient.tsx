@@ -707,7 +707,7 @@ function CuentaCobroPreview({ numero, fecha, ciudad, clienteNombre, clienteNit, 
       </table>
 
       <p className="text-xs text-center rounded-xl p-3 mb-6" style={{ background: '#fdf8f3', border: '1px solid #e8ccab', color: '#6b4423' }}>
-        Si el pago es por transferencia, transferir a la llave de Breve: {CUENTA_PAGO.numero} de {CUENTA_PAGO.banco}, de la cual soy titular.
+        Si el pago es por transferencia, transferir a la llave Bre-B {CUENTA_PAGO.numero} de {CUENTA_PAGO.banco}, de la cual soy titular.
       </p>
 
       <div>
