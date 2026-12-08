@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { NumerosALetras } from 'numero-a-letras'
-import type { Order } from './types'
+import type { CuentaCobrar, Order } from './types'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -156,7 +156,6 @@ export async function sendOrderWhatsApp(order: Order): Promise<void> {
   const discountBlock = order.discount > 0
     ? `Subtotal: ${formatCOP(order.subtotal)}\nDescuento: -${formatCOP(order.discount)}\n`
     : ''
-  const qrUrl = `${window.location.origin}${QR_PAGO_PATH}`
   const message =
     `🌿 *Café de mi Tierra*\n` +
     `*Pedido #${order.order_number}*\n` +
@@ -165,16 +164,60 @@ export async function sendOrderWhatsApp(order: Order): Promise<void> {
     `${discountBlock}` +
     `*Total: ${formatCOP(order.total)}*\n` +
     `Pago: ${PAYMENT_METHODS[order.payment_method] ?? order.payment_method}\n\n` +
+    pagoBlock() +
+    `¡Gracias por tu compra! ☕`
+
+  await openWhatsAppWithQr(customer.phone, message)
+}
+
+/**
+ * Recordatorio de una cuenta por cobrar (consignación): lo que el cliente
+ * tiene aún en su poder sin pagar, con los datos de pago y el QR.
+ */
+export async function sendCuentaCobrarWhatsApp(cuenta: CuentaCobrar): Promise<void> {
+  const customer = cuenta.customer
+  if (!customer?.phone) {
+    alert('Este cliente no tiene teléfono registrado')
+    return
+  }
+  // Solo lo vigente: ni devuelto ni ya facturado.
+  const items = (cuenta.items ?? [])
+    .map(i => ({ i, qty: i.cantidad_entregada - i.cantidad_devuelta - i.cantidad_facturada }))
+    .filter(({ qty }) => qty > 0)
+    .map(({ i, qty }) =>
+      `  • ${i.product_presentation} ${i.product_type} x${qty} = ${formatCOP(qty * i.unit_price)}`)
+    .join('\n')
+  const abonado = cuenta.total_facturado > 0
+    ? `Valor entregado: ${formatCOP(cuenta.total_entregado)}\nYa pagado: -${formatCOP(cuenta.total_facturado)}\n`
+    : ''
+  const message =
+    `🌿 *Café de mi Tierra*\n` +
+    `*Cuenta por cobrar #${cuenta.numero}*\n` +
+    `Fecha de entrega: ${formatDate(cuenta.fecha_entrega)}\n\n` +
+    (items ? `*Productos pendientes de pago:*\n${items}\n\n` : '') +
+    abonado +
+    `*Saldo pendiente: ${formatCOP(cuenta.total)}*\n\n` +
+    pagoBlock() +
+    `¡Gracias por tu confianza! ☕`
+
+  await openWhatsAppWithQr(customer.phone, message)
+}
+
+/** Bloque común con los datos de transferencia y el enlace al QR. */
+function pagoBlock(): string {
+  return (
     `💳 *Pagos por transferencia:*\n` +
     `${CUENTA_PAGO.banco} ${CUENTA_PAGO.tipo}\n` +
     `No. ${CUENTA_PAGO.numero}\n` +
-    `📲 QR de pago: ${qrUrl}\n\n` +
-    `¡Gracias por tu compra! ☕`
+    `📲 QR de pago: ${window.location.origin}${QR_PAGO_PATH}\n\n`
+  )
+}
 
+async function openWhatsAppWithQr(phone: string, message: string): Promise<void> {
   // Primero se copia el QR (requiere que esta pestaña tenga el foco) y
   // después se abre WhatsApp; la activación del clic sigue vigente.
   const qrCopied = await copyQrPagoToClipboard()
-  window.open(getWhatsAppLink(customer.phone, message), '_blank', 'noopener,noreferrer')
+  window.open(getWhatsAppLink(phone, message), '_blank', 'noopener,noreferrer')
   showNotice(qrCopied
     ? '📋 QR de pago copiado: pégalo en el chat de WhatsApp con Ctrl+V (o "Pegar" en el celular).'
     : 'No se pudo copiar el QR; el mensaje incluye el enlace al QR de pago.')

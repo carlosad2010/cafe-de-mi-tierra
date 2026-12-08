@@ -6,16 +6,17 @@ import { createClient } from '@/lib/supabase/client'
 import {
   Caja, CuentaCobrar, CuentaCobrarItem, Customer, EstadoCuenta, MetodoPago, Product,
 } from '@/lib/types'
-import { formatCOP, formatDate, formatDateTime } from '@/lib/utils'
+import { formatCOP, formatDate, formatDateTime, sendCuentaCobrarWhatsApp } from '@/lib/utils'
 import {
   Plus, HandCoins, Eye, Undo2, Receipt, Ban, X, Trash2,
-  Package, Clock, AlertTriangle, CheckCircle2, Loader2,
+  Package, Clock, AlertTriangle, CheckCircle2, Loader2, MessageCircle,
 } from 'lucide-react'
 import { useEscKey } from '@/lib/hooks/useEscKey'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchField } from '@/components/ui/SearchField'
 import { Pagination } from '@/components/ui/Pagination'
 import { useCanWrite } from '@/lib/perfil-context'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 type CartItem = { product: Product; quantity: number }
 type PriceTier = 'precio1' | 'precio2'
@@ -377,16 +378,22 @@ export function CuentasCobrarClient({
                       )}
                     </td>
                     <td>
-                      <div className="flex gap-1 items-center">
-                        <IconBtn icon={Eye} label="Ver detalle" color="#374151"
+                      <div className="flex gap-0.5 items-center">
+                        <ActionBtn icon={Eye} label="Ver detalle" variant="neutral"
                           onClick={() => setVerCuenta(c)} />
+                        {/* Recordatorio de cobro: solo si hay saldo y teléfono.
+                            Enviar no modifica datos, así que no exige permiso de escritura. */}
+                        {abierta && c.customer?.phone && (
+                          <ActionBtn icon={MessageCircle} label="Enviar recordatorio por WhatsApp" variant="success"
+                            onClick={() => void sendCuentaCobrarWhatsApp(c)} />
+                        )}
                         {abierta && canWrite && (
                           <>
-                            <IconBtn icon={Undo2} label="Registrar devolución" color="#c4832a"
+                            <ActionBtn icon={Undo2} label="Registrar devolución" variant="warning"
                               disabled={busy} onClick={() => openDevolucion(c)} />
-                            <IconBtn icon={Receipt} label="Facturar (cliente pagó)" color="#16a34a"
+                            <ActionBtn icon={Receipt} label="Facturar (cliente pagó)" variant="success"
                               disabled={busy} onClick={() => openFacturar(c)} />
-                            <IconBtn icon={Ban} label="Anular cuenta" color="#dc2626"
+                            <ActionBtn icon={Ban} label="Anular cuenta" variant="danger"
                               disabled={busy} onClick={() => handleAnular(c)} />
                           </>
                         )}
@@ -794,18 +801,6 @@ export function CuentasCobrarClient({
 }
 
 // ── Componentes auxiliares ────────────────────────────────────────────────────
-
-function IconBtn({ icon: Icon, label, color, onClick, disabled = false }: {
-  icon: React.ElementType; label: string; color: string
-  onClick: () => void; disabled?: boolean
-}) {
-  return (
-    <button onClick={onClick} title={label} disabled={disabled}
-      className="btn-icon disabled:opacity-40">
-      <Icon size={14} style={{ color }} />
-    </button>
-  )
-}
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
