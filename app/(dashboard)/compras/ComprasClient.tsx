@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { useCanWrite } from '@/lib/perfil-context'
 import { SearchField } from '@/components/ui/SearchField'
 import { Pagination } from '@/components/ui/Pagination'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 type CompraFull = Compra & {
   caja?: Pick<Caja, 'nombre' | 'tipo'>
@@ -329,16 +330,13 @@ export function ComprasClient({
                     {c.notas ?? '—'}
                   </td>
                   <td>
-                    <div className="flex gap-1">
+                    <div className="flex gap-0.5 items-center">
                       {canWrite && (
                         <>
-                          <button onClick={() => openEdit(c)} className="p-1.5 rounded-lg hover:bg-blue-50">
-                            <Pencil size={14} style={{ color: '#2563eb' }} />
-                          </button>
-                          <button onClick={() => handleDelete(c)} disabled={deleting === c.id}
-                            className="p-1.5 rounded-lg hover:bg-red-50 disabled:opacity-40">
-                            <Trash2 size={14} style={{ color: '#dc2626' }} />
-                          </button>
+                          <ActionBtn icon={Pencil} label="Editar" variant="primary"
+                            onClick={() => openEdit(c)} />
+                          <ActionBtn icon={Trash2} label="Eliminar" variant="danger"
+                            disabled={deleting === c.id} onClick={() => handleDelete(c)} />
                         </>
                       )}
                     </div>

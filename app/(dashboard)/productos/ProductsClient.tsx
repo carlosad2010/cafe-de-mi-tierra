@@ -10,6 +10,7 @@ import { SearchField } from '@/components/ui/SearchField'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StockBar } from '@/components/ui/StockBar'
 import { useCanWrite } from '@/lib/perfil-context'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 type ProductForm = {
   name: string; description: string; presentation_id: string
@@ -197,9 +198,8 @@ export function ProductsClient({ initialProducts, presentations, tiposProducto }
                 </td>
                 <td>
                   {canWrite && (
-                    <button onClick={() => openEdit(p)} className="btn-icon">
-                      <Pencil size={14} style={{ color: 'var(--muted-foreground)' }} />
-                    </button>
+                    <ActionBtn icon={Pencil} label="Editar producto" variant="primary"
+                      onClick={() => openEdit(p)} />
                   )}
                 </td>
               </tr>

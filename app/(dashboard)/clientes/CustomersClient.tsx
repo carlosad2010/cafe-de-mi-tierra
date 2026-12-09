@@ -8,6 +8,7 @@ import { useEscKey } from '@/lib/hooks/useEscKey'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchField } from '@/components/ui/SearchField'
 import { useCanWrite } from '@/lib/perfil-context'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 const DOC_TYPES: DocumentType[] = ['CC', 'NIT', 'CE', 'PPN', 'otro']
 
@@ -151,9 +152,8 @@ export function CustomersClient({ initialCustomers }: { initialCustomers: Custom
                 </td>
                 <td>
                   {canWrite && (
-                    <button onClick={() => openEdit(c)} className="btn-icon">
-                      <Pencil size={14} style={{ color: 'var(--muted-foreground)' }} />
-                    </button>
+                    <ActionBtn icon={Pencil} label="Editar cliente" variant="primary"
+                      onClick={() => openEdit(c)} />
                   )}
                 </td>
               </tr>

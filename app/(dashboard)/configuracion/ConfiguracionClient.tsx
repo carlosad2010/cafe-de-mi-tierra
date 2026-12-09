@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Presentation, TipoProducto, Configuracion, MetodoPago } from '@/lib/types'
 import { formatCOP } from '@/lib/utils'
 import { Plus, Pencil, Check, X, Coffee, Package, Building2, CreditCard, Upload, Trash2 } from 'lucide-react'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 // ─── Types ────────────────────────────────────────────────────
 type LookupItem = {
@@ -217,21 +218,15 @@ function MetodosPagoPanel({ initialItems }: { initialItems: MetodoPago[] }) {
                     </td>
                     <td>
                       {isEd ? (
-                        <div className="flex gap-1">
-                          <button onClick={() => saveEdit(item.id)} disabled={busy}
-                            className="p-1.5 rounded-lg hover:bg-green-50 disabled:opacity-40 transition-colors" title="Guardar">
-                            <Check size={14} style={{ color: '#16a34a' }} />
-                          </button>
-                          <button onClick={() => setEditing(null)}
-                            className="p-1.5 rounded-lg hover:bg-red-50 transition-colors" title="Cancelar">
-                            <X size={14} style={{ color: '#dc2626' }} />
-                          </button>
+                        <div className="flex gap-0.5 items-center">
+                          <ActionBtn icon={Check} label="Guardar" variant="success" disabled={busy}
+                            onClick={() => saveEdit(item.id)} />
+                          <ActionBtn icon={X} label="Cancelar" variant="danger"
+                            onClick={() => setEditing(null)} />
                         </div>
                       ) : (
-                        <button onClick={() => startEdit(item)}
-                          className="btn-icon">
-                          <Pencil size={14} style={{ color: 'var(--muted-foreground)' }} />
-                        </button>
+                        <ActionBtn icon={Pencil} label="Editar" variant="primary"
+                          onClick={() => startEdit(item)} />
                       )}
                     </td>
                   </tr>
@@ -263,15 +258,11 @@ function MetodosPagoPanel({ initialItems }: { initialItems: MetodoPago[] }) {
                   </td>
                   <td />
                   <td>
-                    <div className="flex gap-1">
-                      <button onClick={handleAdd} disabled={busy || !newNombre.trim()}
-                        className="p-1.5 rounded-lg hover:bg-green-50 disabled:opacity-40 transition-colors" title="Agregar">
-                        <Check size={14} style={{ color: '#16a34a' }} />
-                      </button>
-                      <button onClick={() => { setAdding(false); setNewNombre('') }}
-                        className="p-1.5 rounded-lg hover:bg-red-50 transition-colors" title="Cancelar">
-                        <X size={14} style={{ color: '#dc2626' }} />
-                      </button>
+                    <div className="flex gap-0.5 items-center">
+                      <ActionBtn icon={Check} label="Agregar" variant="success" disabled={busy || !newNombre.trim()}
+                        onClick={handleAdd} />
+                      <ActionBtn icon={X} label="Cancelar" variant="danger"
+                        onClick={() => { setAdding(false); setNewNombre('') }} />
                     </div>
                   </td>
                 </tr>
@@ -470,23 +461,15 @@ function LookupPanel({
                   </td>
                   <td>
                     {isEd ? (
-                      <div className="flex gap-1">
-                        <button onClick={() => saveEdit(item.id)} disabled={busy}
-                          className="p-1.5 rounded-lg hover:bg-green-50 disabled:opacity-40 transition-colors"
-                          title="Guardar">
-                          <Check size={14} style={{ color: '#16a34a' }} />
-                        </button>
-                        <button onClick={() => setEditing(null)}
-                          className="p-1.5 rounded-lg hover:bg-red-50 transition-colors"
-                          title="Cancelar">
-                          <X size={14} style={{ color: '#dc2626' }} />
-                        </button>
+                      <div className="flex gap-0.5 items-center">
+                        <ActionBtn icon={Check} label="Guardar" variant="success" disabled={busy}
+                          onClick={() => saveEdit(item.id)} />
+                        <ActionBtn icon={X} label="Cancelar" variant="danger"
+                          onClick={() => setEditing(null)} />
                       </div>
                     ) : (
-                      <button onClick={() => startEdit(item)}
-                        className="btn-icon">
-                        <Pencil size={14} style={{ color: 'var(--muted-foreground)' }} />
-                      </button>
+                      <ActionBtn icon={Pencil} label="Editar" variant="primary"
+                        onClick={() => startEdit(item)} />
                     )}
                   </td>
                 </tr>
@@ -529,17 +512,11 @@ function LookupPanel({
                 )}
                 <td />
                 <td>
-                  <div className="flex gap-1">
-                    <button onClick={handleAdd} disabled={busy || !newNombre.trim()}
-                      className="p-1.5 rounded-lg hover:bg-green-50 disabled:opacity-40 transition-colors"
-                      title="Agregar">
-                      <Check size={14} style={{ color: '#16a34a' }} />
-                    </button>
-                    <button onClick={() => { setAdding(false); setNewNombre('') }}
-                      className="p-1.5 rounded-lg hover:bg-red-50 transition-colors"
-                      title="Cancelar">
-                      <X size={14} style={{ color: '#dc2626' }} />
-                    </button>
+                  <div className="flex gap-0.5 items-center">
+                    <ActionBtn icon={Check} label="Agregar" variant="success" disabled={busy || !newNombre.trim()}
+                      onClick={handleAdd} />
+                    <ActionBtn icon={X} label="Cancelar" variant="danger"
+                      onClick={() => { setAdding(false); setNewNombre('') }} />
                   </div>
                 </td>
               </tr>

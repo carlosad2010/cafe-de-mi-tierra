@@ -9,6 +9,7 @@ import { useEscKey } from '@/lib/hooks/useEscKey'
 import { useCanWrite } from '@/lib/perfil-context'
 import { MovimientosCajaModal } from './MovimientosCajaModal'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { ActionBtn } from '@/components/ui/ActionBtn'
 
 type CajaWithBalance = Caja & { saldo_actual: number }
 type MovimientoWithCaja = MovimientoCaja & {
@@ -218,9 +219,8 @@ export function CajasClient({
                 </div>
               </div>
               {canWrite && (
-                <button onClick={() => openEdit(caja)} className="btn-icon">
-                  <Pencil size={14} style={{ color: 'var(--muted-foreground)' }} />
-                </button>
+                <ActionBtn icon={Pencil} label="Editar caja" variant="primary"
+                  onClick={() => openEdit(caja)} />
               )}
             </div>
             <p className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }}>Saldo actual</p>
